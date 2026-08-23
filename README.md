@@ -104,11 +104,9 @@ Also included when advanced systems are visible:
 - Follow a short guided tutorial, then a persistent next-step coach in Guided Mode.
 - Buy call and put options; compete with four AI funds; watch market ripples.
 
-## Foundation
+## UX modules
 
-The order-book design is inspired by Dave Cliff's Bristol Stock Exchange (BSE):
-https://github.com/davecliff/BristolStockExchange
-
-BSE is licensed under the MIT License. Its original source and license are preserved in
-`work/BristolStockExchange` in the project workspace. This prototype is a new JavaScript
-implementation of the core educational concepts rather than a direct port of `BSE.py`.
+- `ux.js` / `ux.css`: progressive screen gates, unlock toasts, numeric tone helpers,
+  accessible chart table mode, and ambient Web Audio bed.
+- Guided Mode unlocks Market/Trading after Challenge 1 (or day 8 / year 2 / $1m lifetime profit).
+- Empire, Finance, Options, and Deals unlock on later milestones; Expert Mode opens everything.

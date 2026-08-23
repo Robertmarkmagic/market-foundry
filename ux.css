@@ -1,0 +1,75 @@
+/* Market Foundry UX layer — unlocks, tones, a11y, mobile cards */
+:root { --warn:#f5c542; --neutral:#9fb4d1; }
+.neutral, .tone-metric.neutral strong { color:var(--neutral)!important; }
+.warn, .tone-metric.warn strong, strong.warn { color:var(--warn)!important; }
+.trend-arrow { display:inline-block; margin-right:.35em; font-size:.85em; }
+.metrics article strong, .fundamentals strong, #price, #change { transition:color .2s, transform .2s; }
+.flash-feedback { animation:feedback-pop .55s ease; }
+@keyframes feedback-pop { 0%{transform:scale(.96);opacity:.4} 40%{transform:scale(1.03);opacity:1} 100%{transform:none} }
+#management-feedback { min-height:1.4em; margin-top:8px; font-weight:700; }
+#apply-decisions.applied { background:linear-gradient(#2fe39a,#14965f); color:#04150d; border-color:#7dffc7; }
+
+.locked-panel, .system-locked { position:relative; }
+.locked-panel::after, .system-locked::after {
+  content: attr(data-lock-message);
+  position:absolute; inset:0; z-index:5;
+  display:grid; place-items:center; text-align:center; padding:24px;
+  background:#03122be8; color:#fff4a0; font:700 14px/1.45 Consolas,monospace;
+  border:3px ridge #fbbf24; pointer-events:none;
+}
+.command-rail a { position:relative; }
+.command-rail a.rail-locked { opacity:.55; filter:grayscale(.35); }
+.command-rail a.rail-locked .lock-badge {
+  position:absolute; top:4px; right:4px; font-size:10px; line-height:1;
+}
+
+.unlock-toast-host {
+  position:fixed; top:72px; right:16px; z-index:90;
+  display:flex; flex-direction:column; gap:10px; width:min(340px,calc(100vw - 24px));
+  pointer-events:none;
+}
+.unlock-toast {
+  padding:14px 16px; border:3px ridge #fbbf24; border-radius:12px;
+  background:linear-gradient(145deg,#0a3b88f5,#061c48f8);
+  box-shadow:0 12px 36px #000a; transform:translateX(24px); opacity:0; transition:.35s ease;
+}
+.unlock-toast.show { transform:none; opacity:1; }
+.unlock-toast strong { display:block; color:#fff4a0; margin-bottom:4px; }
+.unlock-toast span { color:#d7ebff; font-size:13px; }
+
+.chart-toolbar { display:flex; justify-content:flex-end; padding:0 12px 8px; }
+.chart-toolbar button { font-size:12px; padding:6px 10px; min-height:36px; }
+.chart-table-wrap { max-height:280px; overflow:auto; padding:0 12px 12px; }
+.chart-table { width:100%; border-collapse:collapse; font:13px Consolas,monospace; }
+.chart-table caption { text-align:left; color:#9fd0ff; padding:8px 0; font-weight:700; }
+.chart-table th, .chart-table td { padding:8px 10px; border-bottom:1px solid #2c72c966; text-align:right; }
+.chart-table th:first-child, .chart-table td:first-child { text-align:left; }
+.chart-table thead th { color:#9fd0ff; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, .has-tip:focus-visible {
+  outline:3px solid #fbbf24; outline-offset:2px;
+}
+
+@media (max-width:700px) {
+  button, .quick-size button, .side-toggle button { min-height:44px; }
+  .metrics { grid-template-columns:1fr 1fr; gap:8px; background:transparent; border:0; }
+  .metrics article {
+    border:2px ridge #4399ee; border-radius:12px; padding:12px;
+    background:linear-gradient(145deg,#0d4597ee,#062763f2);
+  }
+  .portfolio-row, .portfolio-row.portfolio-head {
+    grid-template-columns:1fr; gap:4px; text-align:left;
+  }
+  .portfolio-row span:not(:first-child) { text-align:left; }
+  .portfolio-row { padding:12px; border:2px ridge #4399ee; border-radius:12px; margin-bottom:8px; background:#0b2f70; }
+  .portfolio-head { display:none; }
+  .fundamentals { grid-template-columns:1fr 1fr; }
+  .order-book { grid-template-columns:1fr; }
+  .clock { width:100%; align-items:stretch; }
+  .clock button, .clock select { width:100%; }
+  #next-day { min-height:48px; font-size:16px; }
+  .play-coach { bottom:56px; }
+  .status-values { flex-wrap:wrap; justify-content:flex-end; }
+  .unlock-toast-host { top:auto; bottom:110px; right:10px; left:10px; width:auto; }
+  .tone-metric, .has-tip { min-height:44px; }
+}

@@ -58,7 +58,7 @@ const state = {
   economy:{interestRate:.04,inflation:.025,confidence:100,growth:.022,fuelIndex:100,regime:"Steady expansion"},
   difficulty:"easy", gameOver:false, takeoverNotice:"No active takeover campaign", selectedProduct:0,
   advisorStep:0, advisorHidden:false, optionType:"call", optionPositions:[],
-  aiFunds:createAiFunds(), institutionActivity:[], marketRipples:[], unlockedMilestones:["basic","limit","short","options","ma"],
+  aiFunds:createAiFunds(), institutionActivity:[], marketRipples:[],
   equityHistory:[100000], dayStartEquity:100000,
   player:{name:"Founder",companyName:"Nova Devices",avatar:"founder-a",logo:"logo-a"},
   facilities:[],
@@ -67,10 +67,12 @@ const state = {
   missions:{selected:"save-nova", completed:[], profitableDays:0, lastProfitDay:0, priceAdjusted:false, productionAdjusted:false, marketingAdjusted:false, researchAdjusted:false},
   founder:{xp:0, level:0, xpLog:[]},
   achievements:{unlocked:[]},
-  records:{highestWeeklyRevenue:0, highestWeeklyProfit:-999, highestDailyProfit:-999, highestCompanyCash:0, bestSatisfaction:0, bestPortfolioReturn:0},
+  records:{highestWeeklyRevenue:0, highestWeeklyProfit:-999, highestDailyProfit:-999, highestCompanyCash:0, bestSatisfaction:0, bestPortfolioReturn:0, lifetimeOperatingProfitM:0},
   streaks:{profitableDays:0, satisfactionDays:0, noStockoutDays:0},
   weekly:{startDay:1, revenue:0, profit:0, xpEarned:0, summaries:[]},
-  ui:{advancedVisible:false, advanceTimeExplained:false, dailySummaryDismissedDay:0, dailySummaryPosition:null, dailySummarySize:"normal", advisorNudgeDay:0},
+  ui:{advancedVisible:false, advanceTimeExplained:false, dailySummaryDismissedDay:0, dailySummaryPosition:null, dailySummarySize:"normal", advisorNudgeDay:0, chartTableMode:false},
+  unlockedMilestones:["basic"],
+  unlockedScreens:[],
   dailySummary:null,
   lastManagementDecision:null,
   facilityStarterBonusUsed:false,
@@ -153,6 +155,110 @@ const progressionMilestones = [
   {id:"ma",name:"Deal Maker",description:"Strategic stakes and corporate takeovers",worth:145000,day:90}
 ];
 
+/** Lifetime Nova operating profit in $m — used for progressive screen unlocks. */
+function lifetimeProfitM() {
+  return Number(state.records?.lifetimeOperatingProfitM || 0);
+}
+
+function progressionContext() {
+  return {
+    expert: state.mode === "expert",
+    day: state.day,
+    year: (window.MarketFoundryUX?.campaignYear || ((d)=>Math.floor((d-1)/240)+1))(state.day),
+    worth: accountEquity(),
+    companyCash: companies[0].companyCash,
+    cumulativeProfitM: lifetimeProfitM(),
+    completedMissions: state.missions?.completed || [],
+    milestones: progressionMilestones,
+    money,
+    featureUnlocked
+  };
+}
+
+function featureUnlocked(id) {
+  if (state.mode === "expert") return true;
+  if (id === "basic") return true;
+  const milestone = progressionMilestones.find(item => item.id === id);
+  if (!milestone) return true;
+  if ((state.unlockedMilestones || []).includes(id)) return true;
+  return accountEquity() >= milestone.worth || state.day >= milestone.day;
+}
+
+function checkProgression() {
+  ensureStateDefaults();
+  if (!Array.isArray(state.unlockedMilestones)) state.unlockedMilestones = ["basic"];
+  if (!Array.isArray(state.unlockedScreens)) state.unlockedScreens = [];
+  const beforeFeatures = new Set(state.unlockedMilestones);
+  const beforeScreens = new Set(state.unlockedScreens);
+  const nextFeatures = ["basic"];
+  progressionMilestones.forEach(milestone => {
+    if (milestone.id === "basic" || accountEquity() >= milestone.worth || state.day >= milestone.day || beforeFeatures.has(milestone.id)) {
+      nextFeatures.push(milestone.id);
+    }
+  });
+  state.unlockedMilestones = [...new Set(nextFeatures)];
+  const ctx = progressionContext();
+  const screenIds = ["market","trading","portfolio","empire","finance","options","deals"];
+  screenIds.forEach(screen => {
+    if (window.MarketFoundryUX?.isScreenUnlocked(screen, ctx) || beforeScreens.has(screen)) {
+      if (!state.unlockedScreens.includes(screen)) state.unlockedScreens.push(screen);
+    }
+  });
+  if (state.mode === "expert") {
+    state.unlockedMilestones = progressionMilestones.map(m => m.id);
+    state.unlockedScreens = screenIds.slice();
+  }
+  state.unlockedMilestones.filter(id => !beforeFeatures.has(id) && id !== "basic").forEach(id => {
+    const milestone = progressionMilestones.find(item => item.id === id);
+    if (milestone) {
+      window.MarketFoundryUX?.notifyFeatureUnlock(milestone.name, milestone.description);
+      playCue("unlock");
+    }
+  });
+  state.unlockedScreens.filter(id => !beforeScreens.has(id)).forEach(id => {
+    const label = window.MarketFoundryUX?.SCREEN_LABELS?.[id] || id;
+    const hint = window.MarketFoundryUX?.unlockHint?.(window.MarketFoundryUX.SCREEN_GATES[id], ctx) || "New systems are available.";
+    window.MarketFoundryUX?.notifyFeatureUnlock(label, hint);
+    playCue("unlock");
+  });
+}
+
+function screenUnlocked(screen) {
+  if (state.mode === "expert") return true;
+  if ((state.unlockedScreens || []).includes(screen)) return true;
+  return Boolean(window.MarketFoundryUX?.isScreenUnlocked(screen, progressionContext()));
+}
+
+function lockSection(selector, screen, messageText) {
+  const el = document.querySelector(selector);
+  if (!el) return;
+  const locked = !screenUnlocked(screen);
+  el.classList.toggle("locked-panel", locked);
+  el.classList.toggle("system-locked", locked);
+  if (locked) {
+    el.dataset.lockMessage = messageText;
+    el.setAttribute("aria-disabled", "true");
+  } else {
+    delete el.dataset.lockMessage;
+    el.removeAttribute("aria-disabled");
+  }
+}
+
+function renderModeLocks() {
+  const ctx = progressionContext();
+  const hint = (screen) => window.MarketFoundryUX?.unlockHint?.(window.MarketFoundryUX.SCREEN_GATES[screen], ctx) || "Locked";
+  lockSection("#market", "market", hint("market"));
+  lockSection("#trading", "trading", hint("trading"));
+  lockSection("#portfolio-section", "portfolio", hint("portfolio"));
+  lockSection(".institutions", "market", hint("market"));
+  lockSection(".financial-reports", "market", hint("market"));
+  lockSection("#empire", "empire", hint("empire"));
+  lockSection("#finance", "finance", hint("finance"));
+  lockSection(".options", "options", hint("options"));
+  lockSection("#deals", "deals", hint("deals"));
+  window.MarketFoundryUX?.renderCommandRailLocks(ctx);
+}
+
 const learningMissions = [
   {id:"save-nova",title:"Save Nova Devices",description:"Survive the first week, keep company cash positive, and produce at least one profitable operating day.",reward:"Learn the basic survival loop.",unlock:"Dashboard + Operations + Advisor"},
   {id:"right-price",title:"Find the Right Price",description:"Move the product price and create healthy customer demand without drowning Nova in inventory.",reward:"Practice pricing and demand.",unlock:"Operations deep dive"},
@@ -197,14 +303,6 @@ const learningTracks = [
   {id:"competition",title:"Competition and Moats",description:"Learn how competitor prices, quality, brand, marketing, and capacity shape your market share.",case:"A rival cuts prices. Do you match them, improve quality, spend on marketing, or retreat to a premium niche?",takeaway:"Competition is not one variable. Winning can mean lower cost, stronger brand, better availability, or a smarter segment.",levels:["Compare your price with competitor price.","Improve marketing or quality.","Track market share."],jump:"#operations",jumpLabel:"Open competitor view"},
   {id:"trading-goods",title:"Buying and Selling Goods",description:"Learn merchant gameplay: buy low, sell high, manage stock, and avoid tying cash up in slow products.",case:"Cleaning goods have high demand but low margin. Jewelry has high margin but slow turnover. Which store do you build first?",takeaway:"Retail is cash velocity. A lower-margin product can beat a luxury product if it sells faster and needs less capital.",levels:["Pick a product in Manufacturer's Guide.","Build a seller.","Watch sales, inventory, and profit."],jump:"#empire",jumpLabel:"Open product guide"}
 ];
-
-function featureUnlocked(id) {
-  return true;
-}
-
-function checkProgression() {
-  state.unlockedMilestones=progressionMilestones.map(milestone=>milestone.id);
-}
 
 function addOrder(company, side, price, quantity, trader="AI") {
   const order = { id:orderId++, side, price:+price.toFixed(2), quantity, trader, time:orderId };
@@ -286,8 +384,8 @@ function executeMarketTrade(company,side,qty,limit=null,renderAfter=true) {
   state.cash += side === "buy" ? -result.value : result.value;
   addLedger(`${side === "buy" ? "Bought" : current>=qty ? "Sold" : "Sold short"} ${qty} ${company.ticker} @ ${money.format(result.average)}`,side === "buy" ? -result.value : result.value);
   message(`${side === "buy" ? "Bought" : "Sold"} ${qty} ${company.ticker} at an average ${money.format(result.average)}.`,true);
+  playCue(side === "buy" ? "kaching" : "sell");
   showExecutionToast(`${side === "buy" ? "BUY" : "SELL"} ${qty} ${company.ticker} filled at ${money.format(result.average)}`);
-  playCue(side === "buy" ? "buy" : "sell");
   seedBook(company);
   if(renderAfter) render();
   return {ok:true};
@@ -343,7 +441,11 @@ function escapeAttr(value) {
   return String(value ?? "").replace(/[&<>"']/g, char=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[char]));
 }
 
-function metricCard(label, value, good=true, tip="") {
+function metricCard(label, value, good=true, tip="", numeric=null, delta=null) {
+  if (window.MarketFoundryUX?.formatToneValue) {
+    const n = numeric != null ? numeric : (good ? 1 : -1);
+    return window.MarketFoundryUX.formatToneValue(label, value, n, { tip, delta, warnBelow: null });
+  }
   return `<div class="has-tip" data-tip="${escapeAttr(tip)}" title="${escapeAttr(tip)}" tabindex="0"><span>${label}</span><strong class="${good?"up":"down"}">${value}</strong></div>`;
 }
 
@@ -652,12 +754,17 @@ function ensureAudio() {
 
 function playCue(type="click") {
   if (!audioEnabled) return;
-  const ctx=ensureAudio(), now=ctx.currentTime, gain=ctx.createGain(), osc=ctx.createOscillator();
-  const tones={click:[520,.035],order:[660,.055],buy:[880,.08],sell:[360,.08],day:[520,.06],error:[140,.12],win:[740,.14]};
+  const ctx = ensureAudio();
+  if (window.MarketFoundryUX?.playEnhancedCue) {
+    window.MarketFoundryUX.playEnhancedCue(ctx, type);
+    return;
+  }
+  const now=ctx.currentTime, gain=ctx.createGain(), osc=ctx.createOscillator();
+  const tones={click:[520,.035],order:[660,.055],buy:[880,.08],sell:[360,.08],day:[520,.06],error:[140,.12],win:[740,.14],kaching:[980,.09],unlock:[620,.1]};
   const [freq,length]=tones[type]||tones.click;
   osc.type=type==="error"?"sawtooth":"square";
   osc.frequency.setValueAtTime(freq,now);
-  if (type==="buy" || type==="win") osc.frequency.exponentialRampToValueAtTime(freq*1.5,now+length);
+  if (type==="buy" || type==="win" || type==="kaching" || type==="unlock") osc.frequency.exponentialRampToValueAtTime(freq*1.5,now+length);
   if (type==="sell" || type==="error") osc.frequency.exponentialRampToValueAtTime(Math.max(80,freq*.7),now+length);
   gain.gain.setValueAtTime(.0001,now);
   gain.gain.exponentialRampToValueAtTime(.06,now+.01);
@@ -668,21 +775,29 @@ function playCue(type="click") {
 
 function startOfficeLoop() {
   if (!audioEnabled || officeLoop) return;
-  const ctx=ensureAudio(), gain=ctx.createGain(), low=ctx.createOscillator(), high=ctx.createOscillator();
+  const ctx = ensureAudio();
+  if (window.MarketFoundryUX?.createAmbientBed) {
+    officeLoop = window.MarketFoundryUX.createAmbientBed(ctx);
+    return;
+  }
+  const gain=ctx.createGain(), low=ctx.createOscillator(), high=ctx.createOscillator();
   low.type="sine"; high.type="triangle";
   low.frequency.setValueAtTime(92,ctx.currentTime);
   high.frequency.setValueAtTime(184,ctx.currentTime);
   gain.gain.setValueAtTime(.012,ctx.currentTime);
   low.connect(gain); high.connect(gain); gain.connect(ctx.destination);
   low.start(); high.start();
-  officeLoop={gain,oscillators:[low,high]};
+  officeLoop={gain,oscillators:[low,high], stop(){ gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.08); low.stop(ctx.currentTime+.1); high.stop(ctx.currentTime+.1);} };
 }
 
 function stopOfficeLoop() {
   if (!officeLoop) return;
-  const ctx=ensureAudio();
-  officeLoop.gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.08);
-  officeLoop.oscillators.forEach(osc=>osc.stop(ctx.currentTime+.1));
+  if (typeof officeLoop.stop === "function") officeLoop.stop();
+  else {
+    const ctx=ensureAudio();
+    officeLoop.gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.08);
+    officeLoop.oscillators.forEach(osc=>osc.stop(ctx.currentTime+.1));
+  }
   officeLoop=null;
 }
 
@@ -690,10 +805,29 @@ function toggleAudio() {
   audioEnabled=!audioEnabled;
   ensureAudio();
   const button=document.querySelector("#audio-toggle");
+  const musicButton=document.querySelector("#music-toggle");
   button.textContent=audioEnabled?"Sound on":"Sound off";
   button.setAttribute("aria-pressed",audioEnabled?"true":"false");
+  if (musicButton) {
+    musicButton.disabled=!audioEnabled;
+    musicButton.setAttribute("aria-pressed", audioEnabled && Boolean(officeLoop) ? "true" : "false");
+  }
   if (audioEnabled) startOfficeLoop(); else stopOfficeLoop();
-  playCue("win");
+  playCue(audioEnabled?"win":"click");
+}
+
+function toggleMusic() {
+  if (!audioEnabled) return toggleAudio();
+  if (officeLoop) {
+    stopOfficeLoop();
+    document.querySelector("#music-toggle")?.setAttribute("aria-pressed","false");
+    document.querySelector("#music-toggle") && (document.querySelector("#music-toggle").textContent="Music off");
+  } else {
+    startOfficeLoop();
+    document.querySelector("#music-toggle")?.setAttribute("aria-pressed","true");
+    document.querySelector("#music-toggle") && (document.querySelector("#music-toggle").textContent="Music on");
+  }
+  playCue("click");
 }
 
 const tutorialSteps=[
@@ -819,6 +953,7 @@ function ensureStateDefaults() {
   state.records.highestCompanyCash=Number.isFinite(state.records.highestCompanyCash)?state.records.highestCompanyCash:0;
   state.records.bestSatisfaction=Number.isFinite(state.records.bestSatisfaction)?state.records.bestSatisfaction:0;
   state.records.bestPortfolioReturn=Number.isFinite(state.records.bestPortfolioReturn)?state.records.bestPortfolioReturn:0;
+  state.records.lifetimeOperatingProfitM=Number.isFinite(state.records.lifetimeOperatingProfitM)?state.records.lifetimeOperatingProfitM:0;
   if (!state.streaks) state.streaks={profitableDays:0,satisfactionDays:0,noStockoutDays:0};
   ["profitableDays","satisfactionDays","noStockoutDays"].forEach(key=>{if(!Number.isFinite(state.streaks[key])) state.streaks[key]=0;});
   if (!state.weekly) state.weekly={startDay:state.day,revenue:0,profit:0,xpEarned:0,summaries:[]};
@@ -827,15 +962,18 @@ function ensureStateDefaults() {
   if (!Number.isFinite(state.weekly.profit)) state.weekly.profit=0;
   if (!Number.isFinite(state.weekly.xpEarned)) state.weekly.xpEarned=0;
   if (!Array.isArray(state.weekly.summaries)) state.weekly.summaries=[];
-  if (!state.ui) state.ui={advancedVisible:false,advanceTimeExplained:false};
+  if (!state.ui) state.ui={advancedVisible:false,advanceTimeExplained:false,chartTableMode:false};
   state.ui.advancedVisible=Boolean(state.ui.advancedVisible);
   state.ui.advanceTimeExplained=Boolean(state.ui.advanceTimeExplained);
+  state.ui.chartTableMode=Boolean(state.ui.chartTableMode);
   state.ui.dailySummaryDismissedDay=Number(state.ui.dailySummaryDismissedDay||0);
   state.ui.advisorNudgeDay=Number(state.ui.advisorNudgeDay||0);
   if (!["small","normal","large"].includes(state.ui.dailySummarySize)) state.ui.dailySummarySize="normal";
   if (state.ui.dailySummaryPosition && (!Number.isFinite(state.ui.dailySummaryPosition.x) || !Number.isFinite(state.ui.dailySummaryPosition.y))) state.ui.dailySummaryPosition=null;
   if (state.dailySummary && !Array.isArray(state.dailySummary.lines)) state.dailySummary=null;
   if (!("facilityStarterBonusUsed" in state)) state.facilityStarterBonusUsed=false;
+  if (!Array.isArray(state.unlockedMilestones)) state.unlockedMilestones=["basic"];
+  if (!Array.isArray(state.unlockedScreens)) state.unlockedScreens=[];
   ensureMissionDefaults();
   if (companies[0].founderShares<750000 && state.day===1) companies[0].founderShares=750000;
 }
@@ -1407,7 +1545,8 @@ function makeSavePayload() {
     currentMode:state.mode,
     currentMission:state.missions?.selected || "save-nova",
     completedMissions:[...(state.missions?.completed || [])],
-    unlockedScreens:progressionMilestones.map(milestone=>milestone.id),
+    unlockedScreens:[...(state.unlockedScreens || [])],
+    unlockedMilestones:[...(state.unlockedMilestones || ["basic"])],
     companyStats:{
       companyName:state.player?.companyName || companies[0].name,
       cash:companies[0].companyCash,
@@ -1431,7 +1570,10 @@ function applySavePayload(payload, label="Saved game loaded.") {
   if (!Array.isArray(state.aiFunds)) state.aiFunds=createAiFunds();
   if (!Array.isArray(state.institutionActivity)) state.institutionActivity=[];
   if (!Array.isArray(state.marketRipples)) state.marketRipples=[];
-    state.unlockedMilestones=progressionMilestones.map(milestone=>milestone.id);
+  if (!Array.isArray(state.unlockedMilestones) || !state.unlockedMilestones.length) state.unlockedMilestones=["basic"];
+  if (!Array.isArray(state.unlockedScreens)) state.unlockedScreens=[];
+  if (Array.isArray(payload.unlockedScreens)) state.unlockedScreens=[...new Set([...state.unlockedScreens, ...payload.unlockedScreens])];
+  if (Array.isArray(payload.unlockedMilestones)) state.unlockedMilestones=[...new Set([...state.unlockedMilestones, ...payload.unlockedMilestones])];
     if (!Array.isArray(state.equityHistory)) state.equityHistory=[accountEquity()];
     if (!Number.isFinite(state.dayStartEquity)) state.dayStartEquity=accountEquity();
     ensureStateDefaults();
@@ -2102,6 +2244,8 @@ function runPlayerCompany(company) {
   company.dailyProduced=totalProduced;
   company.dailyRevenue=totalRevenue;
   company.dailyOperatingProfit=profit;
+  if (!state.records) state.records={};
+  state.records.lifetimeOperatingProfitM = Number(state.records.lifetimeOperatingProfitM || 0) + profit;
   const researchSynergy=companies.find(c=>c.ticker==="MEDI")?.controlled?1.35:1;
   activeProducts.forEach(p=>p.quality=Math.min(1.75,p.quality+company.research/260000/activeProducts.length*researchSynergy));
   company.quality=activeProducts.reduce((sum,p)=>sum+p.quality,0)/activeProducts.length;
@@ -2303,14 +2447,18 @@ function applyManagementDecisions() {
   render();
   const button=document.querySelector("#apply-decisions"), feedback=document.querySelector("#management-feedback");
   document.querySelector("#operations-status").textContent="Decisions applied";
-  document.querySelector("#management-advice").textContent=`Forecast: ${estimate.demand.toLocaleString()} demand, ${estimate.sold.toLocaleString()} possible sales, ${estimate.profit>=0?"+":""}$${estimate.profit.toFixed(2)}m profit after $${spend.toFixed(2)}m daily marketing and research spend.`;
-  document.querySelector("#status-headline").textContent=`${product.name} strategy updated: price ${money.format(product.price)}, production ${product.production.toLocaleString()} units, forecast ${estimate.profit>=0?"+":""}$${estimate.profit.toFixed(2)}m.`;
-  message(`Applied. Forecast: ${estimate.sold.toLocaleString()} sales and ${estimate.profit>=0?"+":""}$${estimate.profit.toFixed(2)}m next-day profit.`,true);
-  button.textContent="Applied - run time to see result";
+  const forecastText=`Forecast: ${estimate.demand.toLocaleString()} demand · ${estimate.sold.toLocaleString()} sales · ${estimate.profit>=0?"+":""}$${estimate.profit.toFixed(2)}m profit`;
+  document.querySelector("#management-advice").textContent=`${forecastText} after $${spend.toFixed(2)}m daily marketing and research spend.`;
+  document.querySelector("#status-headline").textContent=`${product.name} strategy updated: price ${money.format(product.price)}, production ${product.production.toLocaleString()} units.`;
+  message(`Applied. ${forecastText}.`,true);
+  button.textContent="Applied — run +1 day";
   button.classList.add("applied");
-  feedback?.classList.add("flash");
+  if (feedback) {
+    feedback.innerHTML=`<strong class="${estimate.profit>=0?"up":"down"}">${window.MarketFoundryUX?.trendArrow?.(estimate.profit) || ""}${forecastText}</strong>`;
+    window.MarketFoundryUX?.flashDecisionFeedback(feedback, feedback.textContent, estimate.profit>=0);
+  }
   renderManagementPreview(true);
-  setTimeout(()=>{button.classList.remove("applied"); feedback?.classList.remove("flash"); button.textContent="Apply management decisions";},1800);
+  setTimeout(()=>{button.classList.remove("applied"); button.textContent="Apply management decisions";},2200);
 }
 
 function launchProduct(index) {
@@ -2328,7 +2476,7 @@ function optionsPortfolioValue(){ return state.optionPositions.reduce((sum,posit
 function portfolioValue(){ return stockPortfolioValue()+optionsPortfolioValue(); }
 function accountEquity(){ return state.cash+portfolioValue()-(state.bankDebt||0); }
 function pct(value){ return `${value>=0?"+":""}${(value*100).toFixed(2)}%`; }
-function message(text,good){ const el=document.querySelector("#trade-message"); el.textContent=text; el.className=good?"up":"down"; }
+function message(text,good){ const el=document.querySelector("#trade-message"); el.textContent=text; el.className=good?"up":"down"; if(text && good===false) playCue("error"); }
 
 function ensureMissionDefaults() {
   if (!state.mode || state.mode==="open") state.mode="guided";
@@ -2481,28 +2629,6 @@ function updateMissionProgress() {
     state.missions.lastProfitDay=state.day;
   }
   evaluateMissions();
-}
-
-function screenUnlocked(screen) {
-  return true;
-}
-
-function lockSection(selector, screen, messageText) {
-  const el=document.querySelector(selector);
-  if (!el) return;
-  const locked=!screenUnlocked(screen);
-  el.classList.toggle("locked-panel",locked);
-  if (locked) el.dataset.lockMessage=messageText;
-  else delete el.dataset.lockMessage;
-}
-
-function renderModeLocks() {
-  ["#market","#trading","#portfolio-section",".institutions",".financial-reports","#empire","#finance",".options","#deals"].forEach(selector=>{
-    const el=document.querySelector(selector);
-    if (!el) return;
-    el.classList.remove("locked-panel");
-    delete el.dataset.lockMessage;
-  });
 }
 
 function markMissionInput(id) {
@@ -2787,6 +2913,12 @@ function renderStatusConsole(worth) {
 }
 
 function renderChart(company) {
+  window.MarketFoundryUX?.renderChartTable(company);
+  if (state.ui?.chartTableMode) {
+    window.MarketFoundryUX?.setChartMode(true);
+    return;
+  }
+  window.MarketFoundryUX?.setChartMode(false);
   const canvas=document.querySelector("#chart"), ctx=canvas.getContext("2d"), dpr=window.devicePixelRatio||1;
   const width=canvas.clientWidth, height=canvas.clientHeight; canvas.width=width*dpr; canvas.height=height*dpr; ctx.scale(dpr,dpr);
   const data=company.history, min=Math.min(...data)*.98, max=Math.max(...data)*1.02, x=i=>20+i*(width-40)/(data.length-1), y=v=>height-20-(v-min)*(height-40)/(max-min||1);
@@ -2795,6 +2927,14 @@ function renderChart(company) {
   const rising=data.at(-1)>=data[0], color=rising?"#00f0a0":"#ff5264", gradient=ctx.createLinearGradient(0,0,0,height); gradient.addColorStop(0,rising?"#00f0a055":"#ff526455"); gradient.addColorStop(1,"transparent");
   ctx.beginPath(); data.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v))); ctx.lineTo(x(data.length-1),height-20);ctx.lineTo(20,height-20);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
   ctx.beginPath();data.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+}
+
+function toggleChartMode() {
+  ensureStateDefaults();
+  state.ui.chartTableMode = !state.ui.chartTableMode;
+  renderChart(companies[state.selected]);
+  playCue("click");
+  autoSaveLocal("chart-mode");
 }
 
 function render() {
@@ -2806,15 +2946,26 @@ function render() {
   renderTimeGuidance();
   document.querySelector("#time-speed").value=String(state.autoTime.speed||1);
   companies[0].name=state.player.companyName||companies[0].name;
-  document.querySelector("#cash").textContent=money.format(state.cash); document.querySelector("#investments").textContent=money.format(investments); document.querySelector("#net-worth").textContent=money.format(worth);
+  document.querySelector("#cash").textContent=money.format(state.cash); document.querySelector("#cash").className="up";
+  document.querySelector("#investments").textContent=money.format(investments);
+  document.querySelector("#investments").className=investments>0?"up":"neutral";
+  document.querySelector("#net-worth").textContent=money.format(worth);
+  document.querySelector("#net-worth").className=worth>=state.startWorth?"up":"down";
   document.querySelector("#bank-debt").textContent=money.format(state.bankDebt||0);
-  document.querySelector("#bank-debt").className=state.bankDebt?"down":"";
-  const returnEl=document.querySelector("#return"); returnEl.textContent=pct(worth/state.startWorth-1); returnEl.className=worth>=state.startWorth?"up":"down";
-  document.querySelector("#stock-list").innerHTML=companies.map((c,i)=>{const ch=(c.price-c.previous)/c.previous;return `<button class="stock ${i===state.selected?"active":""}" data-index="${i}"><span><strong>${c.ticker}</strong><small>${c.name}</small></span><span class="stock-price"><strong>${money.format(c.price)}</strong><small class="${ch>=0?"up":"down"}">${pct(ch)}</small></span></button>`}).join("");
+  document.querySelector("#bank-debt").className=state.bankDebt?"down":"neutral";
+  const returnEl=document.querySelector("#return"); returnEl.textContent=`${worth>=state.startWorth?"▲ ":"▼ "}${pct(worth/state.startWorth-1)}`; returnEl.className=worth>=state.startWorth?"up":"down";
+  document.querySelector("#stock-list").innerHTML=companies.map((c,i)=>{const ch=(c.price-c.previous)/c.previous;return `<button class="stock ${i===state.selected?"active":""}" data-index="${i}" aria-label="${c.name} ${money.format(c.price)} ${pct(ch)}"><span><strong>${c.ticker}</strong><small>${c.name}</small></span><span class="stock-price"><strong class="${ch>=0?"up":"down"}">${money.format(c.price)}</strong><small class="${ch>=0?"up":"down"}">${ch>=0?"▲":"▼"} ${pct(ch)}</small></span></button>`}).join("");
   document.querySelectorAll(".stock").forEach(el=>el.onclick=()=>{selectCompany(+el.dataset.index); message("",true); playCue("click");});
-  document.querySelector("#sector").textContent=company.sector;document.querySelector("#company-name").textContent=company.name;document.querySelector("#ticker").textContent=`NASDAQ: ${company.ticker}`;document.querySelector("#price").textContent=money.format(company.price);
-  const changeEl=document.querySelector("#change");changeEl.textContent=pct(change);changeEl.className=change>=0?"up":"down";
-  document.querySelector("#fundamentals").innerHTML=[["Revenue",`$${company.revenue}m`],["Net profit",`$${company.profit}m`],["Debt",`$${company.debt}m`],["Dividend yield",pct(company.dividendYield)]].map(x=>`<div><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join("");
+  document.querySelector("#sector").textContent=company.sector;document.querySelector("#company-name").textContent=company.name;document.querySelector("#ticker").textContent=`NASDAQ: ${company.ticker}`;document.querySelector("#price").textContent=money.format(company.price); document.querySelector("#price").className=change>=0?"up":"down";
+  const changeEl=document.querySelector("#change");changeEl.textContent=`${change>=0?"▲":"▼"} ${pct(change)}`;changeEl.className=change>=0?"up":"down";
+  document.querySelector("#fundamentals").innerHTML=[
+    ["Revenue",`$${company.revenue}m`,company.revenue,null],
+    ["Net profit",`$${company.profit}m`,company.profit,null],
+    ["Debt",`$${company.debt}m`,-company.debt,null],
+    ["Dividend yield",pct(company.dividendYield),company.dividendYield,null]
+  ].map(([label,display,numeric])=>window.MarketFoundryUX?.formatToneValue
+    ? window.MarketFoundryUX.formatToneValue(label, display, numeric, { showTrend: label!=="Revenue" })
+    : `<div><span>${label}</span><strong class="${numeric>=0?"up":"down"}">${display}</strong></div>`).join("");
   const rows=orders=>orders.slice(0,5).map(o=>`<div class="order-row"><span class="${o.side==="buy"?"up":"down"}">${money.format(o.price)}</span><span>${o.quantity} shares</span></div>`).join("");
   document.querySelector("#bids").innerHTML=rows(company.book.bids);document.querySelector("#asks").innerHTML=rows(company.book.asks);
   const held=state.holdings[company.ticker]||0, avg=state.averageCost[company.ticker]||0;
@@ -2831,11 +2982,11 @@ function render() {
 
 function renderProgression() {
   const next=progressionMilestones.find(milestone=>!featureUnlocked(milestone.id));
-  document.querySelector("#progression-status").textContent="All systems available";
+  document.querySelector("#progression-status").textContent=next?`Next: ${next.name}`:"All trading systems unlocked";
   document.querySelector("#progression-list").innerHTML=progressionMilestones.map((milestone,index)=>{
     const open=featureUnlocked(milestone.id),current=next?.id===milestone.id;
     const requirement=milestone.id==="basic"?"Available immediately":`${money.format(milestone.worth)} net worth or day ${milestone.day}`;
-    return `<article class="progression-step ${open?"unlocked":""} ${current?"current":""}"><span class="step-number">SYSTEM ${index+1}</span><h3>${milestone.name}</h3><p>${milestone.description}</p><strong class="${open?"up":""}">${open?"AVAILABLE":requirement}</strong></article>`;
+    return `<article class="progression-step ${open?"unlocked":""} ${current?"current":""}"><span class="step-number">SYSTEM ${index+1}</span><h3>${milestone.name}${open?"":" 🔒"}</h3><p>${milestone.description}</p><strong class="${open?"up":"warn"}">${open?"AVAILABLE":requirement}</strong></article>`;
   }).join("");
   const limitOpen=featureUnlocked("limit");
   document.querySelector("#order-type-select").value=state.orderType;
@@ -3571,6 +3722,8 @@ function bootstrapSavedMode() {
 companies.forEach(seedBook);
 document.querySelector("#next-day").onclick=()=>runDays(1); document.querySelector("#next-week").onclick=()=>runDays(5); document.querySelector("#next-month").onclick=()=>runDays(20);
 document.querySelector("#audio-toggle").onclick=toggleAudio;
+document.querySelector("#music-toggle")?.addEventListener("click", toggleMusic);
+document.querySelector("#chart-mode-toggle")?.addEventListener("click", toggleChartMode);
 document.querySelector("#time-toggle").onclick=toggleTime;
 document.querySelector("#advanced-toggle").onclick=toggleAdvancedSystems;
 document.querySelector("#first-time-start").onclick=startFirstBusinessDay;
@@ -3628,6 +3781,13 @@ document.querySelector("#lesson-book-close").onclick=closeLessonBook;
 document.querySelector("#lesson-book-print").onclick=()=>window.print();
 window.addEventListener("keydown",handleKeyboard);
 setupTouchControls();
+document.querySelector(".command-rail")?.addEventListener("click", (event) => {
+  const link = event.target.closest("a.rail-locked");
+  if (!link) return;
+  event.preventDefault();
+  playCue("error");
+  message(link.title || "This system is still locked.", false);
+});
 window.addEventListener("resize",()=>renderChart(companies[state.selected])); bootstrapSavedMode(); render();
 initCloud();
 requestAnimationFrame(gameLoop);

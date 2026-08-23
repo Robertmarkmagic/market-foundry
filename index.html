@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Market Foundry</title>
-  <link rel="stylesheet" href="styles.css?v=playable-v2">
+  <link rel="stylesheet" href="styles.css?v=ux-v3">
+  <link rel="stylesheet" href="ux.css?v=ux-v3">
 </head>
 <body class="capital-command">
   <div class="ticker-shell" aria-label="Live market ticker"><div id="ticker-tape" class="ticker-tape"></div></div>
@@ -20,14 +21,14 @@
   </header>
 
   <nav class="command-rail" aria-label="Command center navigation">
-    <a href="#dashboard" title="Portfolio HQ"><b>HQ</b><span>Dashboard</span></a>
-    <a href="#market" title="Market overview"><b>MK</b><span>Market</span></a>
-    <a href="#trading" title="Trading terminal"><b>TR</b><span>Trading</span></a>
-    <a href="#portfolio-section" title="Portfolio and news"><b>PF</b><span>Portfolio</span></a>
-    <a href="#operations" title="Company operations"><b>OP</b><span>Operations</span></a>
-    <a href="#empire" title="Factories and stores"><b>EM</b><span>Empire</span></a>
-    <a href="#finance" title="Corporate finance"><b>FN</b><span>Finance</span></a>
-    <a href="#deals" title="Mergers and acquisitions"><b>DL</b><span>Deals</span></a>
+    <a href="#dashboard" title="Portfolio HQ" aria-label="Go to Dashboard"><b>HQ</b><span>Dashboard</span></a>
+    <a href="#market" title="Market overview" aria-label="Go to Market"><b>MK</b><span>Market</span></a>
+    <a href="#trading" title="Trading terminal" aria-label="Go to Trading"><b>TR</b><span>Trading</span></a>
+    <a href="#portfolio-section" title="Portfolio and news" aria-label="Go to Portfolio"><b>PF</b><span>Portfolio</span></a>
+    <a href="#operations" title="Company operations" aria-label="Go to Operations"><b>OP</b><span>Operations</span></a>
+    <a href="#empire" title="Factories and stores" aria-label="Go to Empire"><b>EM</b><span>Empire</span></a>
+    <a href="#finance" title="Corporate finance" aria-label="Go to Finance"><b>FN</b><span>Finance</span></a>
+    <a href="#deals" title="Mergers and acquisitions" aria-label="Go to Deals"><b>DL</b><span>Deals</span></a>
   </nav>
 
   <main>
@@ -134,7 +135,13 @@
           <div><p id="sector" class="eyebrow"></p><h2 id="company-name"></h2><p id="ticker"></p></div>
           <div class="quote"><strong id="price"></strong><span id="change"></span></div>
         </div>
-        <canvas id="chart" width="760" height="240" aria-label="Price history chart"></canvas>
+        <div class="chart-toolbar">
+          <button id="chart-mode-toggle" type="button" aria-pressed="false" aria-controls="chart chart-table-wrap">Show table</button>
+        </div>
+        <canvas id="chart" width="760" height="240" role="img" aria-label="Price history chart"></canvas>
+        <div id="chart-table-wrap" class="chart-table-wrap hidden">
+          <table id="chart-table" class="chart-table"></table>
+        </div>
         <div class="fundamentals" id="fundamentals"></div>
         <div class="order-book">
           <div><h3>Bids</h3><div id="bids"></div></div>
@@ -419,10 +426,11 @@
   <footer>Market mechanics inspired by the MIT-licensed Bristol Stock Exchange by Dave Cliff. This is a fictional game, not financial advice.</footer>
   <div class="status-console">
     <div class="status-news"><strong>WIRE</strong><span id="status-headline">Market network online.</span></div>
-    <div class="status-values"><span>Cash <b id="status-cash"></b></span><span>Profit <b id="status-profit"></b></span><span id="status-date"></span><span>FPS <b id="status-fps">60</b></span><button id="audio-toggle" type="button" aria-pressed="false">Sound off</button></div>
+    <div class="status-values"><span>Cash <b id="status-cash"></b></span><span>Profit <b id="status-profit"></b></span><span id="status-date"></span><span>FPS <b id="status-fps">60</b></span><button id="audio-toggle" type="button" aria-pressed="false" aria-label="Toggle sound effects">Sound off</button><button id="music-toggle" type="button" aria-pressed="false" aria-label="Toggle ambient music">Music off</button></div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="game.js?v=playable-v2"></script>
+  <script src="ux.js?v=ux-v3"></script>
+  <script src="game.js?v=ux-v3"></script>
 </body>
 </html>
