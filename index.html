@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Market Foundry</title>
+  <link rel="stylesheet" href="styles.css?v=day-feedback-v1">
+</head>
+<body class="capital-command">
+  <div class="ticker-shell" aria-label="Live market ticker"><div id="ticker-tape" class="ticker-tape"></div></div>
+  <header>
+    <div>
+      <p class="eyebrow">BUSINESS & MARKET SIMULATOR</p>
+      <h1>Market Foundry</h1>
+      <p class="header-subtitle">Corporate command network</p>
+      <div id="header-brand-mark" class="header-brand-mark"></div>
+    </div>
+    <div class="city-silhouette" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="clock"><span id="date">Year 1, Q1, Day 1</span><select id="difficulty" aria-label="Difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select><button id="show-advisor">Advisor</button><button id="tutorial-help" title="Explain the basics again">? Help</button><button id="save-game">Save local</button><button id="load-game">Continue local</button><button id="cloud-save">Save online</button><button id="cloud-load">Load by email</button><button id="new-game">New game</button><button id="advanced-toggle">Show All Systems</button><button id="time-toggle">Advance Time</button><select id="time-speed" aria-label="Time speed"><option value="1">1x</option><option value="2">2x</option><option value="5">5x</option><option value="10">10x</option></select><button id="next-day">+1 day</button><button id="next-week">+1 week</button><button id="next-month">+1 month</button><span id="time-guidance" class="time-guidance">First action: click Advance Time to run Nova's first business day.</span></div>
+  </header>
+
+  <nav class="command-rail" aria-label="Command center navigation">
+    <a href="#dashboard" title="Portfolio HQ"><b>HQ</b><span>Dashboard</span></a>
+    <a href="#market" title="Market overview"><b>MK</b><span>Market</span></a>
+    <a href="#trading" title="Trading terminal"><b>TR</b><span>Trading</span></a>
+    <a href="#portfolio-section" title="Portfolio and news"><b>PF</b><span>Portfolio</span></a>
+    <a href="#operations" title="Company operations"><b>OP</b><span>Operations</span></a>
+    <a href="#empire" title="Factories and stores"><b>EM</b><span>Empire</span></a>
+    <a href="#finance" title="Corporate finance"><b>FN</b><span>Finance</span></a>
+    <a href="#deals" title="Mergers and acquisitions"><b>DL</b><span>Deals</span></a>
+  </nav>
+
+  <main>
+    <section id="dashboard" class="dashboard panel">
+      <div class="dashboard-hero">
+        <p class="eyebrow">PORTFOLIO HQ</p>
+        <div id="player-brand-card" class="player-brand-card"></div>
+        <span>Total portfolio value</span>
+        <strong id="hero-net-worth"></strong>
+        <div id="hero-daily-pnl" class="hero-pnl"></div>
+        <div class="hero-cash-grid">
+          <div><span>Cash available to buy</span><strong id="hero-cash-available"></strong></div>
+          <div><span>Bank debt</span><strong id="hero-bank-debt"></strong></div>
+          <div><span>Nova company cash</span><strong id="hero-company-cash"></strong></div>
+          <div><span>Founder payout today</span><strong id="hero-founder-payout"></strong></div>
+        </div>
+        <div id="founder-level-card" class="founder-level-card"></div>
+        <div id="equity-sparkline" class="equity-sparkline"></div>
+      </div>
+      <div class="allocation-wrap">
+        <div id="allocation-ring" class="allocation-ring"><div><strong id="allocation-count"></strong><span>positions</span></div></div>
+        <div><h3>Asset allocation</h3><div id="allocation-legend" class="allocation-legend"></div></div>
+      </div>
+      <div class="dashboard-movers"><h3>Top movers</h3><div id="top-movers"></div></div>
+      <div class="mission-card">
+        <div>
+          <p class="eyebrow" id="mission-kicker">OPTIONAL TASKS</p>
+          <h2 id="mission-title"></h2>
+          <p id="mission-description"></p>
+          <div class="task-mode-toggle"><button data-board-mode="challenge">Challenges</button><button data-board-mode="learn">Learn</button></div>
+          <label class="task-picker" id="challenge-picker">Choose challenge<select id="task-select"></select></label>
+          <label class="task-picker" id="lesson-picker">Learn about<select id="lesson-select"></select></label>
+        </div>
+        <div id="mission-objectives" class="mission-objectives"></div>
+        <div class="mission-report">
+          <h3>Business pulse</h3>
+          <div id="mission-report"></div>
+        </div>
+      </div>
+      <div id="achievement-strip" class="achievement-strip"></div>
+      <div id="weekly-summary" class="weekly-summary"></div>
+    </section>
+
+    <section id="learning-center" class="learning-center panel hidden">
+      <div class="panel-title"><div><h2>Business Learning Center</h2><span>Optional lessons: read only when you choose to learn</span></div><strong id="learning-center-status"></strong></div>
+      <div class="learning-grid">
+        <div class="learning-overview">
+          <p class="eyebrow">CURRENT COURSE</p>
+          <h2 id="learning-title"></h2>
+          <p id="learning-description"></p>
+          <button id="open-lesson-book" class="lesson-book-button" type="button"><span>🎓</span> Open mini book / report</button>
+        </div>
+        <div id="learning-case" class="learning-case"></div>
+        <div id="learning-levels" class="learning-levels"></div>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="Portfolio summary">
+      <article><span>Cash available</span><strong id="cash"></strong></article>
+      <article><span>Investments</span><strong id="investments"></strong></article>
+      <article><span>Net worth</span><strong id="net-worth"></strong></article>
+      <article><span>Return</span><strong id="return"></strong></article>
+      <article><span>Buying power</span><strong id="buying-power"></strong></article>
+      <article><span>Margin used</span><strong id="margin-used"></strong></article>
+      <article><span>Bank debt</span><strong id="bank-debt"></strong></article>
+      <article><span>Today's trades</span><strong id="trades-today"></strong></article>
+      <article><span>Open orders</span><strong id="orders-count"></strong></article>
+    </section>
+
+    <section id="market" class="market-overview panel">
+      <div class="panel-title"><div><h2>Market Heatmap</h2><span>Size reflects market value; color reflects today's move</span></div><strong id="market-breadth"></strong></div>
+      <div id="market-heatmap" class="market-heatmap"></div>
+    </section>
+
+    <section class="economy panel">
+      <div class="panel-title"><div><h2>World Economy</h2><span id="economic-regime"></span></div><strong id="economy-outlook"></strong></div>
+      <div id="economy-kpis" class="economy-kpis"></div>
+      <div class="ripple-board"><h3>Market ripple monitor</h3><div id="market-ripples"></div></div>
+    </section>
+
+    <section class="objectives panel">
+      <div class="panel-title"><div><h2>Ten Year Empire</h2><span>Build Nova for 10 years without personal or corporate bankruptcy</span></div><strong id="campaign-status"></strong></div>
+      <div id="objective-list" class="objective-list"></div>
+    </section>
+
+    <section class="progression panel">
+      <div class="panel-title"><div><h2>Advanced Systems</h2><span>Everything is available from the start; use this as a quick system checklist</span></div><strong id="progression-status"></strong></div>
+      <div id="progression-list" class="progression-list"></div>
+    </section>
+
+    <section id="advisor" class="advisor panel">
+      <div><p class="eyebrow">EXECUTIVE ADVISOR</p><h2 id="advisor-title"></h2><p id="advisor-text"></p></div>
+      <div class="advisor-actions"><span id="advisor-progress"></span><button id="advisor-dismiss">Dismiss</button><button id="advisor-next" class="primary">Next tip</button></div>
+    </section>
+
+    <section id="trading" class="workspace">
+      <aside class="market-panel panel">
+        <div class="panel-title"><h2>Market</h2><span>10 listed firms</span></div>
+        <div id="stock-list" class="stock-list"></div>
+      </aside>
+
+      <section class="company-panel panel">
+        <div class="company-heading">
+          <div><p id="sector" class="eyebrow"></p><h2 id="company-name"></h2><p id="ticker"></p></div>
+          <div class="quote"><strong id="price"></strong><span id="change"></span></div>
+        </div>
+        <canvas id="chart" width="760" height="240" aria-label="Price history chart"></canvas>
+        <div class="fundamentals" id="fundamentals"></div>
+        <div class="order-book">
+          <div><h3>Bids</h3><div id="bids"></div></div>
+          <div><h3>Asks</h3><div id="asks"></div></div>
+        </div>
+      </section>
+
+      <aside class="trade-panel panel">
+        <div class="terminal-heading"><div><p class="eyebrow">TRADING TERMINAL</p><h2>Place order</h2></div><span id="terminal-symbol"></span></div>
+        <div class="side-toggle"><button class="active" data-side="buy">Buy</button><button data-side="sell">Sell / Short</button></div>
+        <label>Order type<select id="order-type-select"><option value="market">Market</option><option value="limit">Limit</option><option value="stop">Stop</option><option value="stop-limit">Stop-limit</option></select></label>
+        <label>Shares<input id="quantity" type="number" min="1" value="10"></label>
+        <div class="quick-size"><button data-quick-size=".25">25%</button><button data-quick-size=".5">50%</button><button data-quick-size=".75">75%</button><button data-quick-size="1">Max</button></div>
+        <label id="limit-price-label" class="hidden">Limit price<input id="limit-price" type="number" min="0.01" step="0.01"></label>
+        <label id="stop-price-label" class="hidden">Stop trigger<input id="stop-price" type="number" min="0.01" step="0.01"></label>
+        <div class="estimate"><span>Estimated value</span><strong id="estimate"></strong></div>
+        <button id="trade" class="primary">Buy shares</button>
+        <p id="trade-message" role="status"></p>
+        <div id="execution-toast" class="execution-toast hidden"><i></i><span></span></div>
+        <hr>
+        <h3>Your position</h3>
+        <div id="position" class="position"></div>
+      </aside>
+    </section>
+
+    <section id="portfolio-section" class="lower-grid">
+      <article class="panel"><div class="panel-title"><h2>Portfolio</h2><span>Mark-to-market</span></div><div id="portfolio"></div></article>
+      <article class="panel"><div class="panel-title"><h2>Market news</h2><span>Latest events</span></div><div id="news" class="news"></div></article>
+    </section>
+
+    <section class="lower-grid activity-grid">
+      <article class="panel"><div class="panel-title"><h2>Open orders</h2><span>Checked each day</span></div><div id="open-orders"></div></article>
+      <article class="panel"><div class="panel-title"><h2>Account ledger</h2><span>Latest activity</span></div><div id="ledger"></div></article>
+    </section>
+
+    <section class="institutions panel">
+      <div class="panel-title"><div><h2>Institutional Traders</h2><span>AI funds compete with real capital and visible strategies</span></div><strong id="institution-status"></strong></div>
+      <div id="institution-list" class="institution-list"></div>
+      <div class="institution-tape"><h3>Large-trade tape</h3><div id="institution-activity"></div></div>
+    </section>
+
+    <section class="financial-reports panel">
+      <div class="panel-title"><div><h2>Quarterly Financial Reports</h2><span id="report-company"></span></div><strong id="earnings-signal"></strong></div>
+      <div class="reports-grid">
+        <div id="latest-report" class="latest-report"></div>
+        <div><h3>Report history</h3><div id="report-history" class="report-history"></div></div>
+        <div class="management-note"><h3>Investor interpretation</h3><p>Analyst expectations are set before results. Revenue and earnings surprises affect the share price, while cash, debt, margins, and growth reveal the quality of the result.</p><p id="analyst-commentary"></p></div>
+      </div>
+    </section>
+
+    <section class="options panel">
+      <div class="panel-title"><div><h2>Options Market</h2><span id="options-underlying"></span></div><strong id="options-status"></strong></div>
+      <div class="options-grid">
+        <div class="option-ticket">
+          <div class="side-toggle"><button class="active" data-option-type="call">Call</button><button data-option-type="put">Put</button></div>
+          <label>Strike price<select id="option-strike"></select></label>
+          <label>Expiry<select id="option-expiry"><option value="20">20 days</option><option value="60" selected>60 days</option><option value="120">120 days</option></select></label>
+          <label>Contracts<input id="option-contracts" type="number" min="1" value="1"></label>
+          <div class="estimate"><span>Premium per contract</span><strong id="option-premium"></strong></div>
+          <div class="estimate"><span>Maximum loss</span><strong id="option-cost"></strong></div>
+          <div class="option-quick-ideas">
+            <button data-option-idea="bull">Bullish bet</button>
+            <button data-option-idea="bear">Bearish hedge</button>
+            <button data-option-idea="lotto">Cheap lotto</button>
+          </div>
+          <button id="buy-option" class="primary">Buy call</button>
+          <p id="option-message"></p>
+        </div>
+        <div><h3>Open option positions</h3><div id="option-positions" class="option-positions"></div></div>
+        <div class="management-note option-lab"><h3>Option lab</h3><p>One contract controls 100 shares. Calls gain value above the strike; puts gain value below it. The premium declines as expiry approaches, and contracts settle automatically in cash.</p><div id="option-risk" class="option-risk"></div><div id="option-payoff" class="option-payoff"></div><p id="option-explanation"></p></div>
+      </div>
+    </section>
+
+    <section id="operations" class="operations panel">
+      <div class="panel-title">
+        <div><h2>Run Nova Devices</h2><span id="active-product-name">You are CEO and controlling shareholder</span></div>
+        <strong id="operations-status">Decisions ready</strong>
+      </div>
+      <div class="operations-grid">
+        <div class="decision-controls">
+          <label>Product price <strong id="product-price-value"></strong><input id="product-price" type="range" min="300" max="1600" step="10"></label>
+          <label>Daily production <strong id="production-value"></strong><input id="production" type="range" min="400" max="1800" step="50"></label>
+          <label>Marketing budget <strong id="marketing-value"></strong><input id="marketing" type="range" min="0" max="300" step="10"></label>
+          <label>Research budget <strong id="research-value"></strong><input id="research" type="range" min="0" max="250" step="10"></label>
+          <button id="apply-decisions" class="primary">Apply management decisions</button>
+          <div id="management-feedback" class="management-feedback" aria-live="polite"></div>
+        </div>
+        <div id="operations-kpis" class="operations-kpis"></div>
+        <div class="operations-right">
+          <div id="operations-live-graphs" class="operations-live-graphs" aria-label="Live operations graphs"></div>
+          <div class="management-note">
+            <h3>How it works</h3>
+            <p>Lower prices and stronger marketing increase demand. Production creates inventory and costs cash. Research slowly improves product quality, supporting demand and margins over time.</p>
+            <p id="management-advice"></p>
+          </div>
+        </div>
+      </div>
+      <div class="product-portfolio">
+        <div class="panel-title"><h3>Product Portfolio</h3><span>Choose a product to manage or fund a launch</span></div>
+        <div id="product-list" class="product-list"></div>
+      </div>
+    </section>
+
+    <section id="empire" class="empire panel">
+      <div class="panel-title">
+        <div><h2>Founder Empire</h2><span>Build factories, buy inputs, make goods, and sell through your stores</span></div>
+        <strong id="empire-status">Ready</strong>
+      </div>
+      <div class="empire-grid">
+        <div class="builder-card">
+          <h3>Build a facility</h3>
+          <label>Type<select id="facility-type"><option value="factory">Factory</option><option value="store">Retail store</option><option value="industry">Raw-material industry</option><option value="gasStation">Gas station</option><option value="bakery">Bakery</option><option value="pharmacy">Pharmacy</option><option value="electronicsShop">Electronics shop</option><option value="fashionShop">Fashion shop</option><option value="groceryShop">Grocery shop</option><option value="homeShop">Home goods shop</option><option value="petShop">Pet shop</option><option value="jewelryShop">Jewelry shop</option><option value="bookShop">Book shop</option><option value="carWash">Car wash</option></select></label>
+          <label>Line<select id="facility-line"><option value="bricks">Bricks</option><option value="bread">Bread</option><option value="shirts">Shirts</option><option value="phones">Phones</option><option value="fuel">Fuel</option><option value="coffee">Coffee</option><option value="pastries">Pastries</option><option value="cheese">Cheese</option><option value="softDrinks">Soft drinks</option><option value="cosmetics">Cosmetics</option><option value="medicine">Medicine</option><option value="computers">Computers</option><option value="printers">Printers</option><option value="appliances">Appliances</option><option value="luxuryCars">Luxury cars</option><option value="motorcycles">Motorcycles</option><option value="babyClothes">Baby clothes</option><option value="leatherJackets">Leather jackets</option><option value="petFood">Pet food</option><option value="books">Books</option><option value="jewelry">Jewelry</option><option value="cleaningGoods">Cleaning goods</option></select></label>
+          <button id="build-facility" class="primary">Build facility</button>
+          <p>After Nova Devices earns cash, you can invest company cash into your own supply chain. Facilities can make inputs cheaper, feed stores, and improve margins.</p>
+          <p id="facility-starter-note" class="starter-note">Tutorial starter bonus: your first facility is free, so you can see how factories connect to Nova's cash flow.</p>
+        </div>
+        <div id="facility-list" class="facility-list"></div>
+        <div class="builder-card">
+          <h3>Supply chain</h3>
+          <div id="supply-chain"></div>
+        </div>
+      </div>
+      <div class="firm-view">
+        <div class="firm-topbar">
+          <div id="firm-identity"></div>
+          <div class="firm-mini-kpis"><div><span>Firm Profit</span><strong id="firm-profit"></strong><i id="firm-profit-spark"></i></div><div><span>Firm Revenue</span><strong id="firm-revenue"></strong><i id="firm-revenue-spark"></i></div></div>
+          <div class="firm-actions"><button id="firm-upgrade">Upgrade firm</button><button id="firm-market">Marketing push</button><button id="firm-sell">Offer to sell firm</button><button id="firm-demolish">Demolish firm</button></div>
+        </div>
+        <div id="firm-product-slots" class="firm-product-slots"></div>
+        <div class="firm-map">
+          <div id="firm-building" class="firm-building"></div>
+          <div id="firm-ops-panel" class="firm-ops-panel"></div>
+          <div id="firm-info" class="firm-info"></div>
+        </div>
+      </div>
+      <div class="manufacturer-guide">
+        <div class="panel-title"><div><h2>Manufacturer's Guide</h2><span>Choose a product class to see inputs, outputs, quality drivers, and recommended facilities</span></div><strong id="guide-status">Production recipes</strong></div>
+        <div class="guide-grid">
+          <div class="guide-column"><h3>Product Class</h3><div id="guide-classes" class="guide-list"></div></div>
+          <div class="guide-column"><h3>Product Type</h3><div id="guide-products" class="guide-list"></div></div>
+          <div id="guide-detail" class="guide-detail"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="finance" class="corporate-finance panel">
+      <div class="panel-title">
+        <div><h2>Corporate Finance</h2><span>Fund Nova Devices and protect control</span></div>
+        <strong id="control-status"></strong>
+      </div>
+      <div class="finance-grid">
+        <div id="finance-kpis" class="finance-kpis"></div>
+        <div class="finance-actions">
+          <button data-finance-action="bond">Issue $10m bond<small>No dilution, market-rate interest</small></button>
+          <button data-finance-action="repay">Repay $5m debt<small>Reduces interest expense</small></button>
+          <button data-finance-action="issue">Issue 50k shares<small>Raises cash, dilutes owners</small></button>
+          <button data-finance-action="buyback">Buy back 25k shares<small>Uses cash, concentrates control</small></button>
+        </div>
+        <div class="bank-panel">
+          <h3>Bank credit</h3>
+          <p>Borrow cash for your trading account. Loans increase cash available to buy, but bank debt reduces net worth and charges daily interest.</p>
+          <div id="bank-kpis" class="bank-kpis"></div>
+          <div class="bank-actions">
+            <button data-bank-action="borrow" data-bank-amount="25000">Borrow $25k</button>
+            <button data-bank-action="borrow" data-bank-amount="100000">Borrow $100k</button>
+            <button data-bank-action="repay" data-bank-amount="25000">Repay $25k</button>
+            <button data-bank-action="repay" data-bank-amount="max">Repay max</button>
+          </div>
+          <p id="bank-message"></p>
+        </div>
+        <div class="management-note">
+          <h3>Board control</h3>
+          <p>Keep more than 50% of voting shares to control daily management. Shares bought in your portfolio count toward your vote; short positions do not.</p>
+          <p id="finance-message"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="deals" class="takeovers panel">
+      <div class="panel-title">
+        <div><h2>Mergers & Acquisitions</h2><span>Build strategic stakes in rival companies</span></div>
+        <strong id="takeover-status"></strong>
+      </div>
+      <div id="takeover-targets" class="takeover-targets"></div>
+    </section>
+  </main>
+
+  <div id="launch-modal" class="modal launch-modal" role="dialog" aria-modal="true">
+    <div class="launch-card">
+      <div class="launch-art"><img src="assets/corporate-city.png" alt="Corporate city district"></div>
+      <div class="launch-copy">
+        <p class="eyebrow">WELCOME TO THE BOARDROOM</p>
+        <h2>Build Your Market Empire</h2>
+        <p>Start playing instantly. No email required.</p>
+        <p class="save-copy-small">Email is only needed if you want to save your game and continue later. Your game is saved locally in this browser.</p>
+        <div class="founder-setup">
+          <strong>Founder setup</strong>
+          <label>Your name<input id="founder-name" maxlength="24" value="Founder"></label>
+          <label>Company name<input id="founder-company" maxlength="32" value="Nova Devices"></label>
+          <div><span>Choose face</span><div class="choice-row portrait-grid" id="avatar-choices"><button data-avatar="founder-a" class="active"><i class="avatar-chip founder-a"></i></button><button data-avatar="founder-b"><i class="avatar-chip founder-b"></i></button><button data-avatar="founder-c"><i class="avatar-chip founder-c"></i></button><button data-avatar="founder-d"><i class="avatar-chip founder-d"></i></button><button data-avatar="founder-e"><i class="avatar-chip founder-e"></i></button><button data-avatar="founder-f"><i class="avatar-chip founder-f"></i></button><button data-avatar="founder-g"><i class="avatar-chip founder-g"></i></button><button data-avatar="founder-h"><i class="avatar-chip founder-h"></i></button><button data-avatar="founder-i"><i class="avatar-chip founder-i"></i></button><button data-avatar="founder-j"><i class="avatar-chip founder-j"></i></button></div></div>
+          <div><span>Choose logo</span><div class="choice-row logo-grid" id="logo-choices"><button data-logo="logo-a" class="active"><i class="logo-chip logo-a"></i></button><button data-logo="logo-b"><i class="logo-chip logo-b"></i></button><button data-logo="logo-c"><i class="logo-chip logo-c"></i></button><button data-logo="logo-d"><i class="logo-chip logo-d"></i></button><button data-logo="logo-e"><i class="logo-chip logo-e"></i></button><button data-logo="logo-f"><i class="logo-chip logo-f"></i></button><button data-logo="logo-g"><i class="logo-chip logo-g"></i></button><button data-logo="logo-h"><i class="logo-chip logo-h"></i></button><button data-logo="logo-i"><i class="logo-chip logo-i"></i></button><button data-logo="logo-j"><i class="logo-chip logo-j"></i></button></div></div>
+        </div>
+        <div class="launch-advisor"><img src="assets/executive-advisor.png" alt="Executive advisor"><div><strong>Your advisor is ready.</strong><span>Choose a startup guide or jump straight into Expert Mode. You can continue playing without saving online.</span></div></div>
+        <div class="local-save-panel" aria-label="Local save status">
+          <strong>No email required to play.</strong>
+          <span id="local-save-status">Local auto-save is ready in this browser.</span>
+          <span id="cloud-status">Email save is only used when you choose online save.</span>
+        </div>
+        <div class="launch-actions"><button id="launch-start" class="primary">Start New Game</button><button id="launch-load">Continue Local Game</button><button id="launch-expert">Expert Mode</button><button id="launch-email-load">Load Saved Game</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="save-profile-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card save-profile-card">
+      <p class="eyebrow">SAVE PROFILE</p>
+      <h2>Save your game</h2>
+      <p>Enter your email to save your company and continue later.</p>
+      <p class="save-copy-small">Email is only used to save your game. If you are not signed in yet, we will send a secure save-game link.</p>
+      <label>Email<input id="profile-email" type="email" autocomplete="email" placeholder="you@example.com"></label>
+      <label>Company name<input id="profile-company" maxlength="32" placeholder="Nova Devices"></label>
+      <div class="save-profile-actions"><button id="profile-save" class="primary">Save my game</button><button id="profile-close">Continue playing without saving online</button></div>
+      <p id="profile-status" role="status"></p>
+    </div>
+  </div>
+
+  <div id="tutorial-overlay" class="tutorial-overlay hidden" role="dialog" aria-live="polite">
+    <div class="tutorial-card">
+      <img src="assets/executive-advisor.png" alt="Executive advisor">
+      <div><p class="eyebrow" id="tutorial-kicker"></p><h2 id="tutorial-title"></h2><p id="tutorial-text"></p></div>
+      <div class="tutorial-actions"><button id="tutorial-skip">Skip tutorial</button><button id="tutorial-next" class="primary">Next</button></div>
+    </div>
+  </div>
+
+  <div id="game-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card"><p class="eyebrow" id="modal-kicker"></p><h2 id="modal-title"></h2><p id="modal-body"></p><div id="modal-score" class="modal-score"></div><button id="modal-button" class="primary">Start a new game</button></div>
+  </div>
+
+  <div id="first-time-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card first-time-card">
+      <p class="eyebrow">YOUR FIRST ACTION</p>
+      <h2>Start Nova's first business day</h2>
+      <p>Click here to start your first day. You will see how Nova Devices' sales, cash, inventory, customer satisfaction, and share price react.</p>
+      <p>After the day advances, check Challenge 1 and the Run Nova Devices panel to decide what to change next.</p>
+      <button id="first-time-start" class="primary">Start first day</button>
+    </div>
+  </div>
+
+  <div id="daily-summary" class="daily-summary hidden" role="status" aria-live="polite">
+    <div id="daily-summary-handle" class="daily-summary-handle" title="Drag to move">
+      <p class="eyebrow" id="daily-summary-kicker">DAILY SUMMARY</p>
+      <div class="daily-summary-tools">
+        <button data-summary-size="small" type="button" aria-label="Small daily summary">S</button>
+        <button data-summary-size="normal" type="button" aria-label="Normal daily summary">M</button>
+        <button data-summary-size="large" type="button" aria-label="Large daily summary">L</button>
+        <button id="daily-summary-close" type="button" aria-label="Close daily summary">x</button>
+      </div>
+    </div>
+    <h3 id="daily-summary-title"></h3>
+    <ul id="daily-summary-lines"></ul>
+    <button id="daily-summary-continue" class="daily-summary-continue" type="button">Click to continue</button>
+  </div>
+  <div id="money-pop" class="money-pop hidden" aria-live="polite"></div>
+
+  <div id="lesson-book-modal" class="modal hidden lesson-book-modal" role="dialog" aria-modal="true">
+    <article class="lesson-book-card">
+      <div class="lesson-book-toolbar"><button id="lesson-book-close" type="button">Close</button><button id="lesson-book-print" class="primary" type="button">Print / save as PDF</button></div>
+      <div id="lesson-book-content" class="lesson-book-content"></div>
+    </article>
+  </div>
+
+  <footer>Market mechanics inspired by the MIT-licensed Bristol Stock Exchange by Dave Cliff. This is a fictional game, not financial advice.</footer>
+  <div class="status-console">
+    <div class="status-news"><strong>WIRE</strong><span id="status-headline">Market network online.</span></div>
+    <div class="status-values"><span>Cash <b id="status-cash"></b></span><span>Profit <b id="status-profit"></b></span><span id="status-date"></span><span>FPS <b id="status-fps">60</b></span><button id="audio-toggle" type="button" aria-pressed="false">Sound off</button></div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="game.js?v=day-feedback-v1"></script>
+</body>
+</html>
