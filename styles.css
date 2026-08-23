@@ -333,15 +333,47 @@ body:not(.advanced-visible) .objectives,
 body:not(.advanced-visible) .progression,
 body:not(.advanced-visible) #advisor,
 body:not(.advanced-visible) #trading,
+body:not(.advanced-visible) #portfolio-section,
 body:not(.advanced-visible) .activity-grid,
 body:not(.advanced-visible) .institutions,
 body:not(.advanced-visible) .financial-reports,
 body:not(.advanced-visible) .options,
 body:not(.advanced-visible) #empire,
 body:not(.advanced-visible) #finance,
-body:not(.advanced-visible) #deals { display:none!important; }
-body:not(.advanced-visible) main { padding-top:18px; }
+body:not(.advanced-visible) #deals,
+body:not(.advanced-visible) #cloud-save,
+body:not(.advanced-visible) #cloud-load,
+body:not(.advanced-visible) #show-advisor,
+body:not(.advanced-visible) #difficulty,
+body:not(.advanced-visible) #time-speed,
+body:not(.advanced-visible) #next-week,
+body:not(.advanced-visible) #next-month,
+body:not(.advanced-visible) .ticker-shell { display:none!important; }
+body:not(.advanced-visible) main { padding-top:18px; padding-bottom:120px; }
 body:not(.advanced-visible) .dashboard { min-height:0; }
+body:not(.advanced-visible) #next-day {
+  background:linear-gradient(180deg,#2fe39a,#14965f);
+  color:#04150d;
+  border-color:#7dffc7;
+  font-weight:800;
+  box-shadow:0 0 18px #2fe39a66;
+}
+.play-coach {
+  position:fixed; z-index:45; left:16px; right:16px; bottom:52px;
+  display:grid; grid-template-columns:1fr auto; gap:14px; align-items:center;
+  padding:14px 16px; border:3px ridge #58adff; border-radius:14px;
+  background:linear-gradient(145deg,#0a3b88f2,#061c48f5);
+  box-shadow:0 16px 40px #000a,0 0 24px #58adff44;
+}
+.play-coach.hidden { display:none; }
+.play-coach .eyebrow { margin:0 0 2px; color:#9fd0ff; letter-spacing:.08em; font-size:11px; }
+.play-coach strong { display:block; color:#fff4a0; font-size:16px; margin-bottom:4px; }
+.play-coach span { color:#d7ebff; font-size:13px; line-height:1.35; }
+.play-coach button { white-space:nowrap; min-width:140px; }
+@media (max-width:700px) {
+  .play-coach { grid-template-columns:1fr; bottom:48px; left:10px; right:10px; }
+  .play-coach button { width:100%; }
+}
 .modal { position:fixed; inset:0; display:grid; place-items:center; background:#05080dbd; backdrop-filter:blur(7px); z-index:20; padding:20px; } .modal.hidden { display:none; } .modal-card { width:min(520px,100%); background:#121b27; border:1px solid #42536a; border-radius:12px; padding:28px; box-shadow:0 30px 80px #0009; } .modal-card h2 { font-size:28px; margin:5px 0 12px; } .modal-card p { color:#c4cfdb; } .modal-score { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line); margin:20px 0; border:1px solid var(--line); } .modal-score div { background:#101722; padding:12px; } .modal-score span { display:block; color:var(--muted); font-size:11px; }
 #first-time-modal { z-index:95; }
 #first-time-modal .first-time-card { border:3px ridge #fbbf24; background:linear-gradient(145deg,#082e70,#061735); box-shadow:0 30px 90px #000d,0 0 36px #fbbf2466; }

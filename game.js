@@ -16,12 +16,12 @@ const companies = [
 
 Object.assign(companies[0], {
   companyCash:42,
-  inventory:2400,
-  productPrice:780,
+  inventory:1800,
+  productPrice:740,
   unitCost:420,
-  production:1000,
-  marketing:100,
-  research:80,
+  production:900,
+  marketing:110,
+  research:70,
   quality:1,
   dailySales:0,
   dailyOperatingProfit:0,
@@ -35,7 +35,7 @@ Object.assign(companies[0], {
   bondRate:.06,
   dailyInterest:0,
   products:[
-    {name:"Nova Core",segment:"Mainstream",active:true,launchCost:0,price:780,unitCost:420,production:1000,marketing:100,quality:1,inventory:2400,dailySales:0,competitorPrice:760,marketPotential:1150},
+    {name:"Nova Core",segment:"Mainstream",active:true,launchCost:0,price:740,unitCost:420,production:900,marketing:110,quality:1,inventory:1800,dailySales:0,competitorPrice:760,marketPotential:1200},
     {name:"Nova Value",segment:"Budget",active:false,launchCost:8,price:490,unitCost:285,production:800,marketing:60,quality:.82,inventory:0,dailySales:0,competitorPrice:520,marketPotential:1450},
     {name:"Nova Pro",segment:"Premium",active:false,launchCost:12,price:1280,unitCost:690,production:500,marketing:120,quality:1.18,inventory:0,dailySales:0,competitorPrice:1220,marketPotential:680}
   ],
@@ -56,7 +56,7 @@ const state = {
   mode:"guided",
   holdings:{}, averageCost:{}, news:[], openOrders:[], ledger:[],
   economy:{interestRate:.04,inflation:.025,confidence:100,growth:.022,fuelIndex:100,regime:"Steady expansion"},
-  difficulty:"normal", gameOver:false, takeoverNotice:"No active takeover campaign", selectedProduct:0,
+  difficulty:"easy", gameOver:false, takeoverNotice:"No active takeover campaign", selectedProduct:0,
   advisorStep:0, advisorHidden:false, optionType:"call", optionPositions:[],
   aiFunds:createAiFunds(), institutionActivity:[], marketRipples:[], unlockedMilestones:["basic","limit","short","options","ma"],
   equityHistory:[100000], dayStartEquity:100000,
@@ -360,16 +360,18 @@ function toggleAdvancedSystems() {
   applyAdvancedVisibility();
   autoSaveLocal("advanced-toggle");
   message(state.ui.advancedVisible?"Advanced systems are visible.":"Advanced systems are hidden so you can focus on Challenge 1.",true);
+  renderPlayCoach();
 }
 
 function startAutoTime() {
   ensureStateDefaults();
-  finishTutorial();
+  document.querySelector("#first-time-modal")?.classList.add("hidden");
+  state.ui.advanceTimeExplained=true;
   state.autoTime.running=true;
   state.autoTime.accumulator=0;
-  document.querySelector("#first-time-modal")?.classList.add("hidden");
   playCue("day");
   renderTimeGuidance();
+  renderPlayCoach();
 }
 
 function captureNovaSnapshot() {
@@ -695,18 +697,10 @@ function toggleAudio() {
 }
 
 const tutorialSteps=[
-  {selector:"#dashboard",title:"Welcome to Market Foundry",text:"You are free to play from the start. The dashboard shows net worth, daily movement, positions, optional tasks, and the health of Nova Devices."},
-  {selector:".mission-card",title:"Optional task board",text:"Use the challenge dropdown to pick a task. Tasks do not lock the game; they are goals that teach systems and reward you with clear progress."},
-  {selector:"#operations",title:"Run Nova Devices",text:"This is your first company. Change price, production, marketing, and research, then apply decisions. The preview shows expected demand, production, profit, and inventory."},
-  {selector:"#operations",title:"Read the business signals",text:"Watch company cash, units sold, inventory, profit, customer satisfaction, brand score, and market share. These tell you if the business is healthy."},
-  {selector:"#market",title:"Market heatmap",text:"All stocks are open immediately. Green firms rose today, red firms fell. Click a company to inspect its price, fundamentals, and order book."},
-  {selector:"#trading",title:"Trading terminal",text:"Place market, limit, stop, and stop-limit orders from the beginning. Buy shares, sell shares, or use shorts carefully if you want more risk."},
-  {selector:"#portfolio-section",title:"Portfolio and news",text:"Your positions and the news feed explain why your wealth changes. Compare your stock portfolio with Nova's operating performance."},
-  {selector:".financial-reports",title:"Financial reports",text:"Reports show revenue, profit, cash, debt, estimates, and earnings surprises. Use them to understand whether share-price moves are justified."},
-  {selector:"#empire",title:"Founder Empire",text:"Build industries, factories, and stores. Industries create inputs, factories make products, and stores sell goods. The Manufacturer's Guide explains recipes."},
-  {selector:"#finance",title:"Corporate finance",text:"Use bonds, share issues, repayments, and buybacks to fund Nova. Debt protects ownership but creates interest cost; shares raise cash but dilute control."},
-  {selector:"#deals",title:"Deals and takeovers",text:"Acquire strategic stakes in rival companies. At majority control they become subsidiaries and can add synergies to your business."},
-  {selector:".clock",title:"Let time run",text:"Use +1 day, +1 week, +1 month, or Start time with speed controls. Time advances operations, market prices, reports, dividends, news, and AI fund activity."}
+  {selector:".mission-card",title:"Your goal",text:"Challenge 1 is the starter mission: keep Nova's cash above $0, survive the first week, and earn at least one profitable day. Ignore the stock market until that feels easy."},
+  {selector:"#operations",title:"Run your company",text:"These four sliders are the heart of the game. Change price, production, marketing, or research, then click Apply. The preview tells you what should happen next day."},
+  {selector:"#next-day",title:"Advance one day",text:"Click +1 day (or the coach button) to run the business. Watch cash, sales, inventory, and profit change. That feedback loop is the whole game."},
+  {selector:".mission-card",title:"Read the results",text:"After each day, check Challenge 1 and the daily summary. Adjust one lever at a time. When you want stocks, factories, options, and takeovers, open Advanced Tools."}
 ];
 let tutorialIndex=0;
 function beginTutorial() {
@@ -720,16 +714,78 @@ function renderTutorial() {
   document.querySelector("#tutorial-kicker").textContent="STARTUP GUIDE "+(tutorialIndex+1)+" / "+tutorialSteps.length;
   document.querySelector("#tutorial-title").textContent=step.title;
   document.querySelector("#tutorial-text").textContent=step.text;
-  document.querySelector("#tutorial-next").textContent=tutorialIndex===tutorialSteps.length-1?"Finish":"Next";
+  document.querySelector("#tutorial-next").textContent=tutorialIndex===tutorialSteps.length-1?"Let's play":"Next";
   if (target) { target.classList.add("tutorial-focus"); target.scrollIntoView({behavior:"smooth",block:"center"}); }
+}
+function maybeOfferFirstDay() {
+  ensureStateDefaults();
+  if (state.gameOver || state.day>1 || state.ui.advanceTimeExplained || state.autoTime?.running) return;
+  document.querySelector("#first-time-modal")?.classList.remove("hidden");
 }
 function finishTutorial() {
   document.querySelectorAll(".tutorial-focus").forEach(el=>el.classList.remove("tutorial-focus"));
   document.querySelector("#tutorial-overlay").classList.add("hidden");
+  maybeOfferFirstDay();
+  renderPlayCoach();
 }
 function nextTutorialStep() {
   if (tutorialIndex>=tutorialSteps.length-1) return finishTutorial();
   tutorialIndex++; renderTutorial();
+}
+function startFirstBusinessDay() {
+  ensureStateDefaults();
+  document.querySelector("#first-time-modal")?.classList.add("hidden");
+  state.ui.advanceTimeExplained=true;
+  document.querySelectorAll(".tutorial-focus").forEach(el=>el.classList.remove("tutorial-focus"));
+  document.querySelector("#tutorial-overlay")?.classList.add("hidden");
+  runDays(1);
+  message("Day 1 complete. Check the daily summary, then tweak Nova and run another day.",true);
+  renderPlayCoach();
+}
+function renderPlayCoach() {
+  const coach=document.querySelector("#play-coach");
+  if (!coach) return;
+  ensureStateDefaults();
+  const guided=!state.ui.advancedVisible && state.mode!=="expert";
+  const tutorialOpen=!document.querySelector("#tutorial-overlay")?.classList.contains("hidden");
+  const firstOpen=!document.querySelector("#first-time-modal")?.classList.contains("hidden");
+  const launchOpen=!document.querySelector("#launch-modal")?.classList.contains("hidden");
+  if (!guided || state.gameOver || tutorialOpen || firstOpen || launchOpen) {
+    coach.classList.add("hidden");
+    return;
+  }
+  coach.classList.remove("hidden");
+  const mission=currentMission();
+  const c=companies[0];
+  const button=document.querySelector("#play-coach-action");
+  let title=mission.title, text=mission.description, actionLabel="+1 day", action=()=>runDays(1);
+  if (state.day<=1 && !state.ui.advanceTimeExplained) {
+    title="Run Nova's first day";
+    text="Click below to process one business day and see sales, cash, and profit.";
+    actionLabel="Start first day";
+    action=startFirstBusinessDay;
+  } else if (c.pendingDecisions) {
+    title="Decisions queued";
+    text="Your new price/production settings apply on the next day. Advance time to see the result.";
+  } else if (state.missions.completed.includes("save-nova") && !state.ui.advancedVisible) {
+    title="Challenge 1 complete";
+    text="You survived the starter loop. Open Advanced Tools when you want trading, factories, and deals.";
+    actionLabel="Advanced Tools";
+    action=()=>{ if (!state.ui.advancedVisible) toggleAdvancedSystems(); };
+  } else if (state.day<8 && c.dailyOperatingProfit<=0) {
+    title="Make Nova profitable";
+    text="Try a slightly lower price or less production, apply decisions, then advance one day.";
+    actionLabel="Go to Operations";
+    action=()=>document.querySelector("#operations")?.scrollIntoView({behavior:"smooth",block:"start"});
+  } else if (state.day<8) {
+    title="Keep the streak going";
+    text=`Day ${state.day} of 8. Cash $${c.companyCash.toFixed(1)}m. Advance days and protect liquidity.`;
+  }
+  document.querySelector("#play-coach-kicker").textContent="NEXT STEP";
+  document.querySelector("#play-coach-title").textContent=title;
+  document.querySelector("#play-coach-text").textContent=text;
+  button.textContent=actionLabel;
+  button.onclick=()=>{ playCue("click"); action(); };
 }
 
 function ensureStateDefaults() {
@@ -1298,8 +1354,8 @@ function difficultySettings() {
     // demandMultiplier controls baseline customer demand, marketingEfficiency controls
     // how useful ad spending is, priceSensitivity controls how hard customers punish
     // high prices, and fixedOperatingCost/costPressure control survival difficulty.
-    easy:{targetWorth:250000,targetShare:.25,costMultiplier:.92,volatility:.85,label:"Easy",demandMultiplier:1.12,marketingEfficiency:.21,priceSensitivity:1.18,costPressure:.92,fixedOperatingCost:.08,cashReserveRatio:.12,demandRandomness:.06,inventoryHoldingRate:.0018},
-    normal:{targetWorth:500000,targetShare:.35,costMultiplier:1,volatility:1,label:"Normal",demandMultiplier:1,marketingEfficiency:.17,priceSensitivity:1.35,costPressure:1,fixedOperatingCost:.12,cashReserveRatio:.18,demandRandomness:.10,inventoryHoldingRate:.0025},
+    easy:{targetWorth:250000,targetShare:.25,costMultiplier:.9,volatility:.8,label:"Easy",demandMultiplier:1.2,marketingEfficiency:.24,priceSensitivity:1.1,costPressure:.88,fixedOperatingCost:.06,cashReserveRatio:.1,demandRandomness:.04,inventoryHoldingRate:.0015},
+    normal:{targetWorth:500000,targetShare:.35,costMultiplier:1,volatility:1,label:"Normal",demandMultiplier:1.05,marketingEfficiency:.18,priceSensitivity:1.3,costPressure:.96,fixedOperatingCost:.1,cashReserveRatio:.15,demandRandomness:.08,inventoryHoldingRate:.0022},
     hard:{targetWorth:1000000,targetShare:.45,costMultiplier:1.1,volatility:1.2,label:"Hard",demandMultiplier:.91,marketingEfficiency:.14,priceSensitivity:1.55,costPressure:1.08,fixedOperatingCost:.18,cashReserveRatio:.25,demandRandomness:.14,inventoryHoldingRate:.0034}
   }[state.difficulty];
 }
@@ -2533,21 +2589,20 @@ function gameLoop(timestamp) {
 
 function toggleTime() {
   ensureStateDefaults();
-  if (!state.autoTime.running && !state.ui.advanceTimeExplained) {
-    state.ui.advanceTimeExplained=true;
-    finishTutorial();
-    document.querySelector("#first-time-modal")?.classList.remove("hidden");
+  if (!state.autoTime.running && state.day<=1 && !state.ui.advanceTimeExplained) {
+    maybeOfferFirstDay();
     autoSaveLocal("advance-time-explained");
     return;
   }
   if (!state.autoTime.running && !document.querySelector("#first-time-modal")?.classList.contains("hidden")) {
-    startAutoTime();
+    startFirstBusinessDay();
     return;
   }
   state.autoTime.running=!state.autoTime.running;
   state.autoTime.accumulator=0;
   playCue(state.autoTime.running?"day":"click");
   renderTimeGuidance();
+  renderPlayCoach();
 }
 
 function renderTimeGuidance() {
@@ -2561,7 +2616,7 @@ function renderTimeGuidance() {
     button.setAttribute("aria-pressed",String(running));
   }
   if (!hint) return;
-  hint.textContent=running?"Time is running. Press Stop Time to pause.":"First action: click Advance Time to run Nova's first business day.";
+  hint.textContent=running?"Time is running. Press Stop Time to pause.":(state.day<=1 && !state.ui.advanceTimeExplained?"First action: click +1 day to run Nova's first business day.":"Click +1 day after each decision, or use Advance Time for continuous play.");
   hint.classList.toggle("running",running);
 }
 
@@ -2648,7 +2703,7 @@ function renderMissionDashboard() {
   document.querySelector("#mission-kicker").textContent=mission.id==="save-nova"&&!completed?"YOUR FIRST 10 MINUTES":"OPEN PLAY - OPTIONAL TASKS";
   document.querySelector("#mission-title").textContent=`Challenge ${number}: ${mission.title}`;
   document.querySelector("#mission-description").textContent=mission.id==="save-nova"&&!completed
-    ?"Your goal is to complete these 3 things. Start by looking at production in Run Nova Devices, then click Advance Time to see actual sales."
+    ?"Your goal is to complete these 3 things. Start by looking at production in Run Nova Devices, then click +1 day to see actual sales."
     : `${mission.description} Reward: ${mission.reward}`;
   const selector=document.querySelector("#task-select");
   if (selector) {
@@ -2662,7 +2717,7 @@ function renderMissionDashboard() {
       ["Cash over $0",c.companyCash>0?100:0,`$${c.companyCash.toFixed(2)}m`,c.companyCash>0],
       ["1 profitable day",state.missions.profitableDays>=1?100:0,`${Math.min(1,state.missions.profitableDays)} / 1 day`,state.missions.profitableDays>=1]
     ];
-    document.querySelector("#mission-objectives").innerHTML=`<div class="onboarding-goals">${goals.map(goal=>`<article class="${goal[3]?"done":""}"><div><strong>${goal[0]}</strong><span>${goal[2]}</span></div><div class="progress-meter"><i style="width:${goal[1]}%"></i></div></article>`).join("")}</div><div class="first-action-card"><strong>Start here</strong><span>1. Review production. 2. Click Advance Time. 3. Watch cash, inventory, demand, and profit change.</span></div>`;
+    document.querySelector("#mission-objectives").innerHTML=`<div class="onboarding-goals">${goals.map(goal=>`<article class="${goal[3]?"done":""}"><div><strong>${goal[0]}</strong><span>${goal[2]}</span></div><div class="progress-meter"><i style="width:${goal[1]}%"></i></div></article>`).join("")}</div><div class="first-action-card"><strong>Start here</strong><span>1. Review production. 2. Click +1 day. 3. Watch cash, inventory, demand, and profit change.</span></div>`;
   } else {
     document.querySelector("#mission-objectives").innerHTML=`<div class="mission-progress-card"><strong>${progress}% complete</strong><div class="progress-meter"><i style="width:${progress}%"></i></div><span>${doneCount} of ${objectives.length} goals complete. Optional challenge, never a lock.</span></div>`+objectives.map(([label,done])=>`<div class="mission-objective ${done?"done":""}"><span>${label}</span><strong>${done?"Done":"Open"}</strong></div>`).join("")+`<div class="mission-objective ${completed?"done":"optional"}"><span>Status</span><strong>${completed?"Completed":"Optional"}</strong></div>`;
   }
@@ -2672,11 +2727,11 @@ function renderMissionDashboard() {
     ["Payout",money.format(state.lastFounderPayout||0),(state.lastFounderPayout||0)>0,`Founder payout is money transferred to your personal cash account after profitable operating days.`],
     ["Revenue",`$${c.dailyRevenue.toFixed(2)}m`,c.dailyRevenue>0,`Revenue is today's product sales before costs. It updates after time advances.`],
     ["Profit",`${c.dailyOperatingProfit>=0?"+":""}$${c.dailyOperatingProfit.toFixed(2)}m`,c.dailyOperatingProfit>=0,`Profit is revenue minus production, marketing, research, interest, and inventory costs.`],
-    ["Inventory",c.inventory.toLocaleString(),c.inventory<9000,`You have ${c.inventory.toLocaleString()} finished units in stock. ${marketClosed?"Demand is not known yet because the first day has not run. Click Advance Time to see how many sell.":"Compare this with demand and units sold. Too much inventory traps cash; too little loses sales."}`],
+    ["Inventory",c.inventory.toLocaleString(),c.inventory<9000,`You have ${c.inventory.toLocaleString()} finished units in stock. ${marketClosed?"Demand is not known yet because the first day has not run. Click +1 day to see how many sell.":"Compare this with demand and units sold. Too much inventory traps cash; too little loses sales."}`],
     ["Demand",`${Math.round(signals.demand*100)}%`,signals.demand>=.6,`Demand shows how much customer interest you are capturing. Price, marketing, quality, the economy, and stockouts all affect it.`],
     ["Satisfaction",`${signals.satisfaction}/100`,signals.satisfaction>=60,`Customer satisfaction combines fill rate, quality, pricing, inventory availability, and whether the business is profitable.`],
     ["Brand",`${signals.brand}/100`,signals.brand>=50,`Brand score reflects quality, marketing strength, and market share. Strong brands support demand and pricing power.`],
-    ["Mode",state.mode==="expert"?"Expert Mode":"Guided Mode",true,`Guided Mode hides advanced screens by default. Use Show All Systems when you want the full simulator.`]
+    ["Mode",state.mode==="expert"?"Expert Mode":"Guided Mode",true,`Guided Mode hides advanced screens by default. Use Advanced Tools when you want the full simulator.`]
   ].map(item=>metricCard(item[0],item[1],item[2],item[3])).join("");
 }
 
@@ -2771,7 +2826,7 @@ function render() {
     : `<p style="padding:20px;color:var(--muted)">Your portfolio is empty. Choose a company and place your first order.</p>`;
   document.querySelectorAll("[data-close-position]").forEach(button=>button.onclick=()=>closePosition(button.dataset.closePosition));
   document.querySelector("#news").innerHTML=state.news.length?state.news.map(n=>`<div class="news-item"><time>DAY ${n.day} &middot; ${n.ticker}</time><p>${n.text} <strong class="${n.impact>=0?"up":"down"}">${pct(n.impact)}</strong></p></div>`).join(""):`<p style="padding:20px 4px;color:var(--muted)">No major news yet. Run the next day to move the market.</p>`;
-  renderDashboard(worth,investments); renderMarketOverview(); renderTickerTape(); renderStatusConsole(worth); renderAdvisor(); renderCampaign(); renderProgression(); renderEconomy(); renderActivity(); renderInstitutions(); renderFinancialReports(); renderOptions(); renderOperations(); renderFacilities(); renderFinance(); renderTakeovers(); renderModeLocks(); updateEstimate(); renderChart(company); renderDailySummary();
+  renderDashboard(worth,investments); renderMarketOverview(); renderTickerTape(); renderStatusConsole(worth); renderAdvisor(); renderCampaign(); renderProgression(); renderEconomy(); renderActivity(); renderInstitutions(); renderFinancialReports(); renderOptions(); renderOperations(); renderFacilities(); renderFinance(); renderTakeovers(); renderModeLocks(); updateEstimate(); renderChart(company); renderDailySummary(); renderPlayCoach();
 }
 
 function renderProgression() {
@@ -3518,10 +3573,7 @@ document.querySelector("#next-day").onclick=()=>runDays(1); document.querySelect
 document.querySelector("#audio-toggle").onclick=toggleAudio;
 document.querySelector("#time-toggle").onclick=toggleTime;
 document.querySelector("#advanced-toggle").onclick=toggleAdvancedSystems;
-document.querySelector("#first-time-start").onclick=startAutoTime;
-document.addEventListener("click", event=>{
-  if(event.target?.id==="first-time-start") startAutoTime();
-});
+document.querySelector("#first-time-start").onclick=startFirstBusinessDay;
 document.querySelector("#time-speed").onchange=event=>{ensureStateDefaults();state.autoTime.speed=+event.target.value||1;state.autoTime.accumulator=0;};
 document.querySelector("#show-advisor").onclick=showAdvisorPanel; document.querySelector("#advisor-dismiss").onclick=()=>{state.advisorHidden=true;render();}; document.querySelector("#advisor-next").onclick=nextAdvisorTip;
 document.querySelector("#tutorial-help").onclick=()=>{beginTutorial();message("Startup guide restarted. You can close it anytime.",true);};

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Market Foundry</title>
-  <link rel="stylesheet" href="styles.css?v=day-feedback-v1">
+  <link rel="stylesheet" href="styles.css?v=playable-v2">
 </head>
 <body class="capital-command">
   <div class="ticker-shell" aria-label="Live market ticker"><div id="ticker-tape" class="ticker-tape"></div></div>
@@ -16,7 +16,7 @@
       <div id="header-brand-mark" class="header-brand-mark"></div>
     </div>
     <div class="city-silhouette" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="clock"><span id="date">Year 1, Q1, Day 1</span><select id="difficulty" aria-label="Difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select><button id="show-advisor">Advisor</button><button id="tutorial-help" title="Explain the basics again">? Help</button><button id="save-game">Save local</button><button id="load-game">Continue local</button><button id="cloud-save">Save online</button><button id="cloud-load">Load by email</button><button id="new-game">New game</button><button id="advanced-toggle">Show All Systems</button><button id="time-toggle">Advance Time</button><select id="time-speed" aria-label="Time speed"><option value="1">1x</option><option value="2">2x</option><option value="5">5x</option><option value="10">10x</option></select><button id="next-day">+1 day</button><button id="next-week">+1 week</button><button id="next-month">+1 month</button><span id="time-guidance" class="time-guidance">First action: click Advance Time to run Nova's first business day.</span></div>
+      <div class="clock"><span id="date">Year 1, Q1, Day 1</span><select id="difficulty" aria-label="Difficulty"><option value="easy" selected>Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select><button id="show-advisor">Advisor</button><button id="tutorial-help" title="Explain the basics again">? Help</button><button id="save-game">Save local</button><button id="load-game">Continue local</button><button id="cloud-save">Save online</button><button id="cloud-load">Load by email</button><button id="new-game">New game</button><button id="advanced-toggle">Advanced Tools</button><button id="time-toggle">Advance Time</button><select id="time-speed" aria-label="Time speed"><option value="1">1x</option><option value="2">2x</option><option value="5">5x</option><option value="10">10x</option></select><button id="next-day" class="primary">+1 day</button><button id="next-week">+1 week</button><button id="next-month">+1 month</button><span id="time-guidance" class="time-guidance">First action: click +1 day to run Nova's first business day.</span></div>
   </header>
 
   <nav class="command-rail" aria-label="Command center navigation">
@@ -330,7 +330,7 @@
         <p class="eyebrow">WELCOME TO THE BOARDROOM</p>
         <h2>Build Your Market Empire</h2>
         <p>Start playing instantly. No email required.</p>
-        <p class="save-copy-small">Email is only needed if you want to save your game and continue later. Your game is saved locally in this browser.</p>
+        <p class="save-copy-small">Guided Mode teaches the company loop first. Expert Mode opens every system at once.</p>
         <div class="founder-setup">
           <strong>Founder setup</strong>
           <label>Your name<input id="founder-name" maxlength="24" value="Founder"></label>
@@ -377,11 +377,20 @@
   <div id="first-time-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card first-time-card">
       <p class="eyebrow">YOUR FIRST ACTION</p>
-      <h2>Start Nova's first business day</h2>
-      <p>Click here to start your first day. You will see how Nova Devices' sales, cash, inventory, customer satisfaction, and share price react.</p>
-      <p>After the day advances, check Challenge 1 and the Run Nova Devices panel to decide what to change next.</p>
-      <button id="first-time-start" class="primary">Start first day</button>
+      <h2>Run Nova's first business day</h2>
+      <p>This processes <strong>one day</strong> of sales, costs, cash, and inventory. You will get a daily summary afterward.</p>
+      <p>Then tweak price or production in Run Nova Devices, click Apply, and run another day. That is the core loop.</p>
+      <button id="first-time-start" class="primary">Run day 1</button>
     </div>
+  </div>
+
+  <div id="play-coach" class="play-coach hidden" aria-live="polite">
+    <div>
+      <p class="eyebrow" id="play-coach-kicker">NEXT STEP</p>
+      <strong id="play-coach-title"></strong>
+      <span id="play-coach-text"></span>
+    </div>
+    <button id="play-coach-action" class="primary" type="button">+1 day</button>
   </div>
 
   <div id="daily-summary" class="daily-summary hidden" role="status" aria-live="polite">
@@ -414,6 +423,6 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="game.js?v=day-feedback-v1"></script>
+  <script src="game.js?v=playable-v2"></script>
 </body>
 </html>
